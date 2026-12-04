@@ -1,0 +1,25 @@
+1.GitHub Repository URL.
+https://github.com/JukisYuri/Group4_Test
+2.Google Sheets – Test Cases URL.
+https://docs.google.com/spreadsheets/d/1ndDn7gk1fVus7VYW7pb2WoZF5iqIHNjh/edit?gid=2093932509#gid=2093932509
+3.Google Sheets – Task Assignment & Progress URL.
+https://docs.google.com/spreadsheets/d/1r3R0xjjf4iTodLTMXBZg1hCkuAYoYsjDx32ANwZUfec/edit?gid=0#gid=0
+4.Google Sheets – Defect List URL.
+https://docs.google.com/spreadsheets/d/15kp5mhl2Lv2Au0YIkd_dPo2pXP6eLwcj/edit?gid=1902302717#gid=1902302717
+5.Google Slides – Final Presentation URL.
+https://docs.google.com/presentation/d/1qpxUZQr44MRLa5MyJGZNqOxp5m9oxTb9VO4FwDOd3N8/edit?slide=id.p13#slide=id.p13
+6.Google Drive – Test Report & Evidence URL.
+https://docs.google.com/spreadsheets/d/15kp5mhl2Lv2Au0YIkd_dPo2pXP6eLwcj/edit?gid=449399381#gid=449399381
+7.Website URL được lựa chọn để kiểm thử.
+https://demo.nopcommerce.com/
+8.Danh sách thành viên và GitHub Username.
+NHÓM 4
++-----+----------+----------------------+---------------------+
+| STT | MSSV     | Họ và tên            | GitHub Username      |
++-----+----------+----------------------+---------------------+
+| 1   | 23130085 | Hồ Thanh Hải         | 23130085-HoThanhHai  |
+| 2   | 23130385 | Phan Ngọc Vĩnh       | dev-vinh             |
+| 3   | 23130018 | Lâm Gia Bảo          | Lam-Gia-Bao          |
+| 4   | 23130193 | Nguyễn Quang Minh    | NguyenMinh032005     |
+| 5   | 23130092 | Ngô Anh Hào          | JukisYuri            |
++-----+----------+----------------------+---------------------+
