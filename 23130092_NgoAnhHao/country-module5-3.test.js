@@ -390,4 +390,93 @@ test.describe('Country & States Management Module (TS-Module5-3)', () => {
     await expect(modal.locator('input[type="file"][name="importcsvfile"]')).toBeVisible();
   });
 
+  // ================= DEFECT TEST CASES (DEF_HAO_08 -> DEF_HAO_10) =================
+  test('TC_CTRY_ADD_21 - [DEF_HAO_08] Kiểm tra chặn tạo quốc gia trùng mã Two letter ISO code và Three letter ISO code', async ({ page }) => {
+    await page.goto(CREATE_URL, { waitUntil: 'domcontentloaded' });
+
+    await page.locator('#Name').fill(`QA_HAO_Country_${Date.now()}`);
+    await page.locator('#TwoLetterIsoCode').fill('VN');
+    await page.locator('#ThreeLetterIsoCode').fill('VNM');
+    await fillNumericField(page, '#NumericIsoCode', 704);
+    await page.locator('#AllowsBilling').check();
+    await page.locator('#AllowsShipping').check();
+    await page.locator('#Published').check();
+    await page.locator('button[name="save"]').click();
+
+    await expect(page).toHaveURL(/\/Admin\/Country\/Create/i, { timeout: 10000 });
+    await expect(
+      page.locator('#TwoLetterIsoCode-error, #ThreeLetterIsoCode-error, span[data-valmsg-for="TwoLetterIsoCode"], span[data-valmsg-for="ThreeLetterIsoCode"], .validation-summary-errors, .alert-danger').first()
+    ).toBeVisible({ timeout: 10000 });
+  });
+
+  // test cái này
+  test('TC_CTRY_CSV_22 - [DEF_HAO_09] Kiểm tra Import states from CSV từ chối dòng dữ liệu bỏ trống trường bắt buộc Name', async ({ page }) => {
+    const { iso2 } = await createTempCountry(page, 'QA_HAO_ImportCountry');
+    await page.goto(LIST_URL, { waitUntil: 'domcontentloaded' });
+
+    await page.locator('button[name="importcsv"], button[data-target="#importcsv-window"]').first().click();
+    const modal = page.locator('#importcsv-window');
+    await expect(modal).toBeVisible({ timeout: 10000 });
+
+    await modal.locator('input[type="file"][name="importcsvfile"]').setInputFiles({
+      name: 'qa_hao_states.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(`${iso2},,QHT,true,1\n`, 'utf-8'),
+    });
+
+    await modal.locator('button[type="submit"]').first().click();
+    await page.waitForLoadState('domcontentloaded');
+
+    const successAlert = page.locator('.alert-success');
+    if ((await successAlert.count()) > 0 && (await successAlert.first().isVisible())) {
+      await expect(successAlert.first()).not.toContainText(/successfully imported/i);
+    } else {
+      await expect(page.locator('.alert-danger, .alert-warning, .validation-summary-errors').first()).toBeVisible({ timeout: 5000 });
+    }
+  });
+
+  test('TC_CTRY_STATE_23 - [DEF_HAO_10] Kiểm tra chặn thêm nhiều Bang/Tỉnh trùng tên và trùng Abbreviation trong cùng một quốc gia', async ({ page }) => {
+    const { editUrl } = await createTempCountry(page, 'QA_HAO_Country2');
+    await page.goto(editUrl, { waitUntil: 'domcontentloaded' });
+
+    const statesCard = page.locator('#country-states');
+    if ((await statesCard.count()) > 0 && (await statesCard.getAttribute('class'))?.includes('collapsed-card')) {
+      await statesCard.locator('.card-header').click();
+    }
+
+    // Lần 1: Thêm Bang/Tỉnh thành hợp lệ
+    const [popup1] = await Promise.all([
+      page.waitForEvent('popup'),
+      page.locator('#btnAddNewState').click(),
+    ]);
+    await popup1.waitForLoadState('domcontentloaded');
+    await popup1.locator('#Name').fill('QA HAO State');
+    await popup1.locator('#Abbreviation').fill('QHS');
+    await popup1.locator('#Published').check();
+    await Promise.all([
+      popup1.waitForEvent('close'),
+      popup1.locator('button[name="save"]').click(),
+    ]);
+    await expect(page.locator('#states-grid tbody tr', { hasText: 'QA HAO State' })).toHaveCount(1, { timeout: 10000 });
+
+    // Lần 2: Thử thêm Bang/Tỉnh trùng hệt Name và Abbreviation
+    const [popup2] = await Promise.all([
+      page.waitForEvent('popup'),
+      page.locator('#btnAddNewState').click(),
+    ]);
+    await popup2.waitForLoadState('domcontentloaded');
+    await popup2.locator('#Name').fill('QA HAO State');
+    await popup2.locator('#Abbreviation').fill('QHS');
+    await popup2.locator('#Published').check();
+    await popup2.locator('button[name="save"]').click();
+
+    await page.waitForTimeout(1500);
+    if (!popup2.isClosed()) {
+      await expect(popup2.locator('.validation-summary-errors, .field-validation-error, .alert-danger').first()).toBeVisible({ timeout: 5000 });
+      await popup2.close();
+    }
+
+    await expect(page.locator('#states-grid tbody tr', { hasText: 'QA HAO State' })).toHaveCount(1, { timeout: 10000 });
+  });
+
 });

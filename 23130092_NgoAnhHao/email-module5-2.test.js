@@ -267,8 +267,22 @@ test.describe('Email Accounts Management Module (TS-Module5-2)', () => {
     }
   });
 
+  // test cái này
   test('TC_EMAIL_DEF_16 - Không cho phép xóa hoặc hủy trạng thái của tài khoản đang là mặc định', async ({ page }) => {
+    const rows = page.locator('#email-accounts-grid tbody tr');
+    await rows.first().waitFor({ state: 'visible', timeout: 10000 });
+    if ((await rows.count()) < 2) {
+      await createTempEmailAccount(page, 'QA_HAO_default');
+      await page.goto(LIST_URL, { waitUntil: 'domcontentloaded' });
+      await rows.first().waitFor({ state: 'visible', timeout: 10000 });
+    }
+
     const defaultRow = page.locator('#email-accounts-grid tbody tr:has(i.true-icon), #email-accounts-grid tbody tr:has(i[nop-value="true"])').first();
+    if ((await defaultRow.count()) === 0) {
+      await rows.first().locator('a[href*="MarkAsDefaultEmail"]').first().click();
+      await page.waitForLoadState('domcontentloaded');
+      await rows.first().waitFor({ state: 'visible', timeout: 10000 });
+    }
     await expect(defaultRow).toBeVisible({ timeout: 10000 });
 
     const editLink = defaultRow.locator('a[href*="/Admin/EmailAccount/Edit/"]').first();
@@ -339,6 +353,47 @@ test.describe('Email Accounts Management Module (TS-Module5-2)', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.locator('#Email')).toHaveValue(email);
     await expect(page.locator('#Username')).toHaveValue('smtp_admin_user');
+  });
+
+  // ================= DEFECT TEST CASES (DEF_HAO_06 -> DEF_HAO_07) =================
+  test('TC_EMAIL_EDIT_21 - [DEF_HAO_06] Kiểm tra lưu mật khẩu mới khi chỉnh sửa Password của Email Account và nhấn Save and Continue Edit', async ({ page }) => {
+    const { editUrl } = await createTempEmailAccount(page, 'QA_HAO_pwd');
+    await page.goto(editUrl, { waitUntil: 'domcontentloaded' });
+
+    const authSelect = page.locator('select[id*="Authentication"], select[name*="Authentication"]').first();
+    if ((await authSelect.count()) > 0) {
+      await authSelect.selectOption({ label: 'Login/Password' });
+    }
+    await page.locator('#Username').fill('qauser', { force: true });
+    await page.locator('button[name="save-continue"]').click();
+    await expect(page.locator('.alert-success')).toBeVisible({ timeout: 10000 });
+
+    await page.locator('#Password').fill('Old123', { force: true });
+    await page.locator('button[name="changepassword"]').click();
+    await expect(page.locator('.alert-success')).toBeVisible({ timeout: 10000 });
+
+    await page.locator('#Password').fill('NewPasswordLong999', { force: true });
+    await page.locator('button[name="save-continue"]').click();
+    await expect(page.locator('.alert-success')).toBeVisible({ timeout: 10000 });
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#Password')).toHaveValue('NewPasswordLong999');
+  });
+
+  test('TC_EMAIL_ADD_22 - [DEF_HAO_07] Kiểm tra ràng buộc giá trị biên trường Port (chặn số âm -25, bằng 0 và lớn hơn 65535)', async ({ page }) => {
+    const invalidPorts = [-25, 0, 70000];
+    for (const invalidPort of invalidPorts) {
+      await page.goto(CREATE_URL, { waitUntil: 'domcontentloaded' });
+      await page.locator('#Email').fill(`QA_HAO_port.${invalidPort}.${Date.now()}@test.com`);
+      await page.locator('#DisplayName').fill('QA HAO Port');
+      await page.locator('#Host').fill('smtp.test.com');
+      await fillNumericField(page, '#Port', invalidPort);
+      await page.locator('button[name="save"]').click();
+
+      await expect(page).toHaveURL(/\/Admin\/EmailAccount\/Create/i, { timeout: 10000 });
+      await expect(page.locator('.alert-success')).toHaveCount(0);
+      await expect(page.locator('#Port-error, span[data-valmsg-for="Port"], .validation-summary-errors, .alert-danger').first()).toBeVisible({ timeout: 10000 });
+    }
   });
 
 });
